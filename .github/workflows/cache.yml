@@ -1,0 +1,26 @@
+name: fork-cache
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - if: github.event_name == 'pull_request'
+        run: echo "from-pr-${{ github.event.pull_request.number }}" > marker.txt
+      - if: github.event_name == 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          key: fork-shared-key
+          path: marker.txt
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/cache/restore@v4
+        with:
+          key: fork-shared-key
+          path: marker.txt
+      - if: github.event_name == 'workflow_dispatch'
+        run: |
+          if [ -f marker.txt ]; then echo "HIT:$(cat marker.txt)"; else echo "MISS"; fi
